@@ -10,7 +10,7 @@ module axi4lite (
 
     // write data channel lines
     input [31:0] data_in,
-    //input [3:0] wstrb,
+    input [3:0] wstrb,
     input wvalid,
     output reg wready,
 
@@ -33,7 +33,7 @@ module axi4lite (
     //async fifo lines
     input full,
     input empty,
-    output reg [31:0] Tx_data,
+    output reg [35:0] Tx_data,
     output reg write_en,
     output reg read_en,
     input [31:0] Rx_data
@@ -60,7 +60,7 @@ module axi4lite (
                READ = 2'b10,
                DONE = 2'b11;
 
-
+// write block
     always @(posedge aclk or negedge aresetn) begin
         if (!aresetn) begin
             state <= IDLE;
@@ -69,7 +69,7 @@ module axi4lite (
             state <= next_state;
         end
     end
-//write block
+
     always @(posedge aclk or negedge aresetn) begin
         if (!aresetn) begin 
             state <= IDLE;
@@ -97,13 +97,16 @@ module axi4lite (
                     if(address_latch[1:0] == 2'b00) begin   
                         case (address_latch[3:2])
                             2'b00: begin
-                                control_register <= data_latch;
+                                control_register[31:24] <= wstrb[3]? data_latch[31:24]:control_register[31:24];
+                                control_register[23:16] <= wstrb[2]? data_latch[23:16]:control_register[23:16];
+                                control_register[15:8] <= wstrb[1]? data_latch[15:8]:control_register[15:8];
+                                control_register[7:0] <= wstrb[0]? data_latch[7:0]:control_register[7:0];
                                 bresp <= 2'b00;
                                 write_success <= 1'b1;
                             end
                             2'b10: begin
                                 if(!full) begin
-                                    Tx_data <= data_latch;
+                                    Tx_data <= {wstrb,data_latch};
                                     write_en <= 1'b1;
                                     bresp <= 2'b00;
                                     write_success <= 1'b1;
@@ -141,6 +144,8 @@ module axi4lite (
             endcase
         end
     end
+
+
 
 //read block
     always @(posedge aclk or negedge aresetn) begin 

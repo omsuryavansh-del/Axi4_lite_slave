@@ -13,7 +13,7 @@ module top(
 
     // write data channel lines
     input [31:0] data_in,
-    //input [3:0] wstrb,
+    input [3:0] wstrb,
     input wvalid,
     output reg wready,
 
@@ -33,16 +33,15 @@ module top(
     output reg rvalid,
     input rready    
 
-    //
 );
 
     reg Tx_write_en, Tx_read_en;
     reg Tx_full, Tx_empty;
-    reg [31:0] Tx_data_in;
-    reg [31:0] Tx_data_out;
+    reg [35:0] Tx_data_in;
+    reg [35:0] Tx_data_out;
 
-    reg [31:0] Rx_data_in;
-    reg [31:0] Rx_data_out;
+    reg [35:0] Rx_data_in;
+    reg [35:0] Rx_data_out;
     reg Rx_write_en, Rx_read_en;
     reg Rx_full, Rx_empty;
 
@@ -57,7 +56,7 @@ module top(
 
         // write data channel lines
         .data_in(data_in),
-        // [3:0] wstrb,
+        .wstrb(wstrb),
         .wvalid(wvalid),
         .wready,
 
@@ -86,7 +85,7 @@ module top(
         .Rx_data(Rx_data_out)
     );
 
-    Tx_async_fifo write_fifo (
+    Tx_async_fifo #(36,8)write_fifo (
         .clk_wr(aclk),
         .clk_rd(sclk),
 
@@ -103,20 +102,20 @@ module top(
         .empty(Tx_empty)
     );
 
-    Rx_async_fifo read_fifo (
-    .clk_wr(sclk),
-    .clk_rd(aclk),
+    Rx_async_fifo #(36,8)read_fifo (
+        .clk_wr(sclk),
+        .clk_rd(aclk),
 
-    .rst_wr(sresetn),
-    .rst_rd(aresetn),
+        .rst_wr(sresetn),
+        .rst_rd(aresetn),
 
-    .write_en(Rx_write_en),
-    .read_en(Rx_read_en),
+        .write_en(Rx_write_en),
+        .read_en(Rx_read_en),
 
-    .data_in_top(Rx_data_in),
-    .data_out_top(Rx_data_out),
+        .data_in_top(Rx_data_in),
+        .data_out_top(Rx_data_out),
 
-    .full(Rx_full),
-    .empty(Tx_empty)
+        .full(Rx_full),
+        .empty(Tx_empty)
     );
 endmodule

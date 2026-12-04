@@ -2,7 +2,7 @@ module axi4lite (
     // global signals
     input aclk,
     input aresetn,    
-
+    /*
     // address write channel lines
     input [31:0] awaddr,
     input awvalid,
@@ -17,7 +17,7 @@ module axi4lite (
     // write response channel lines
     output reg [1:0] bresp,
     output reg bvalid,
-    input bready,
+    input bready,*/
 
     // address read channel lines
     input [31:0] araddr,
@@ -31,10 +31,10 @@ module axi4lite (
     input rready,
 
     //async fifo lines
-    input full,
+    //input full,
     input empty,
-    output reg [35:0] Tx_data,
-    output reg write_en,
+   // output reg [35:0] Tx_data,
+   // output reg write_en,
     output reg read_en,
     input [31:0] Rx_data
 );
@@ -42,6 +42,7 @@ module axi4lite (
     reg [31:0] address_latch;
     reg [31:0] data_latch;
     reg [31:0] control_register;
+    reg [31:0] status_register;
     reg write_success;
 
     reg read_success;
@@ -59,7 +60,7 @@ module axi4lite (
                CAPTURE_R = 2'b01,
                READ = 2'b10,
                DONE = 2'b11;
-
+/*
 // write block
     always @(posedge aclk or negedge aresetn) begin
         if (!aresetn) begin
@@ -144,7 +145,7 @@ module axi4lite (
             endcase
         end
     end
-
+*/
 
 
 //read block
@@ -164,33 +165,53 @@ module axi4lite (
                 IDLE_R: begin
                     arready <= 1'b0;
                     read_en <= 1'b0;
-                    bvalid <= 1'b0;
+                    rvalid <= 1'b0;
                 end
 
                 CAPTURE_R: begin     
                     arready <= 1'b1;  
                     if(arready) begin
                         raddress_latch <= araddr;
+                        arready <= 1'b0;
                     end
                 end
 
                 READ: begin
-                    if(!empty && raddress_latch == 32'h0c) begin
-                        read_en <= 1'b1;
-                        rresp <= 2'b00;
+                    if(raddress_latch[1:0] == 2'b00) begin
+                        case(raddress_latch[3:2]) 
+                        2'b00: begin
+                            rdata <= control_register;
+                            rresp <= 2'b00;
+                            read_success <= 1'b1;
+                        end 
+                        2'b01: begin
+                            rdata <= status_register;
+                            rresp <= 2'b00;
+                            read_success <= 1'b1;
+                        end
+                        2'b11:begin
+                            if(!empty) begin
+                                   read_en <= 1'b1;
+                                   rresp <= 2'b00;
+                               end else begin
+                                   rresp <= 2'b10;
+                                   read_success <= 1'b1;
+                               end
+                            if (read_en) begin
+                                rdata <= Rx_data;
+                                read_success <= 1'b1;
+                            end
+                        end                      
+                        endcase
                     end else begin
                         rresp <= 2'b10;
-                        read_success <= 1'b1;
-                    end
-                    if(read_en) begin
-                        rdata <= Rx_data;
                         read_success <= 1'b1;
                     end
                 end
 
                 DONE: begin
                     read_en <= 1'b0;
-                    bvalid <= 1'b1;
+                    rvalid <= 1'b1;
                 end
             endcase
         end
@@ -201,7 +222,7 @@ module axi4lite (
             IDLE_R: next_state_r = arvalid? CAPTURE_R:IDLE_R;
             CAPTURE_R: next_state_r = arready? READ:CAPTURE_R;
             READ: next_state_r = read_success? DONE:READ; 
-            DONE: next_state_r = bready? IDLE:DONE;
+            DONE: next_state_r = rready? IDLE:DONE;
         endcase
     end
 endmodule

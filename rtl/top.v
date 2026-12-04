@@ -31,19 +31,24 @@ module top(
     output reg [31:0] rdata,
     output reg [1:0] rresp,
     output reg rvalid,
-    input rready    
-
+    input rready, 
+    
+    //external signals
+    output reg [35:0] Tx_data_out,
+    output Tx_empty,
+    input Tx_read_en,
+    output Rx_full,
+    input  [31:0] Rx_data_in,
+    input Rx_write_en
 );
 
-    reg Tx_write_en, Tx_read_en;
-    reg Tx_full, Tx_empty;
+    reg Tx_write_en;
+    reg Tx_full;
     reg [35:0] Tx_data_in;
-    reg [35:0] Tx_data_out;
 
-    reg [35:0] Rx_data_in;
     reg [35:0] Rx_data_out;
-    reg Rx_write_en, Rx_read_en;
-    reg Rx_full, Rx_empty;
+    reg Rx_read_en;
+    reg Rx_empty;
 
     axi4lite_slave  slave (
         .aclk(aclk),
@@ -116,6 +121,6 @@ module top(
         .data_out_top(Rx_data_out),
 
         .full(Rx_full),
-        .empty(Tx_empty)
+        .empty(Rx_empty)
     );
 endmodule

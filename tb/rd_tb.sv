@@ -1,3 +1,4 @@
+`timescale 1ns/100ps
 module rd_tb;
 
     // global signals
@@ -18,11 +19,14 @@ module rd_tb;
     //fifo
     reg empty;
     reg [31:0] Rx_data;
-
-    always #5 aclk <= ~aclk;
+    wire read_en;
 
     axi4lite_slave dut (
-         // address read channel lines
+    //clocks
+        .aclk(aclk),
+        .aresetn(aresetn),
+
+    // address read channel lines
         .araddr(araddr),
         .arvalid(arvalid),
         .arready(arready),
@@ -33,34 +37,41 @@ module rd_tb;
         .rvalid(rvalid),
         .rready(rready),
 
-    //fifo    
+    //fifo
+        .read_en(read_en),    
         .empty(empty),
         .Rx_data(Rx_data)
     );
 
     initial begin
-        aclk <= 0;
-        aresetn <= 1;
-        Rx_data <= 32'hc8;
+        aclk = 0;
+        aresetn = 0;
+        Rx_data = 32'hc8;
+        empty = 0;
+        rready = 0;
     end
+
+    always #5 aclk = ~aclk;
 
     initial begin 
 
-        @(posedge aclk);
-        @(posedge aclk);
-        @(posedge aclk);
-        @(posedge aclk);
-        @(posedge aclk);
-        aresetn <= 0;
-        araddr <= 32'hx04;
+        repeat(4)@(posedge aclk);
+        aresetn <= 1;
+        araddr <= 32'h0000_0004;
         arvalid <= 1'b1;
-        $monitor("time = %0t || arvalid = %b || arready = %0b",$time,arvalid, arready);
-        @(posedge aclk);
-        @(posedge aclk);
-        @(posedge aclk);
-        
-
-
+        $monitor("time = %0t || arvalid = %b || arready = %0b || output data = %0d",$time,arvalid, arready, rdata);
+        repeat(3)@(posedge aclk);
+        arvalid <= 1'b0;
+        araddr <= 32'h0000_000c;
+        $monitor("time = %0t || arvalid = %b || arready = %0b || output data = %0d",$time,arvalid, arready, rdata);
+        repeat(3)@(posedge aclk);
+        arvalid <= 1'b1;
+        $monitor("time = %0t || arvalid = %b || arready = %0b || output data = %0d",$time,arvalid, arready, rdata);
+        repeat(5)@(posedge aclk);
+        rready <= 1'b1;
+        repeat(20)@(posedge aclk);
+        $monitor("time = %0t || arvalid = %b || arready = %0b || output data = %0d",$time,arvalid, arready, rdata);
+        $finish;
     end
 
 endmodule

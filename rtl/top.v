@@ -9,32 +9,32 @@ module top(
     // address write channel lines
     input [31:0] awaddr,
     input awvalid,
-    output reg awready,
+    output awready,
 
     // write data channel lines
     input [31:0] data_in,
     input [3:0] wstrb,
     input wvalid,
-    output reg wready,
+    output wready,
 
     // write response channel lines
-    output reg [1:0] bresp,
-    output reg bvalid,
+    output [1:0] bresp,
+    output bvalid,
     input bready,
 
     // address read channel lines
     input [31:0] araddr,
     input arvalid,
-    output reg arready,
+    output arready,
 
     // read data channel lines
-    output reg [31:0] rdata,
-    output reg [1:0] rresp,
-    output reg rvalid,
+    output [31:0] rdata,
+    output [1:0] rresp,
+    output rvalid,
     input rready, 
     
     //external signals
-    output reg [35:0] Tx_data_out,
+    output [35:0] Tx_data_out,
     output Tx_empty,
     input Tx_read_en,
     output Rx_full,
@@ -42,13 +42,13 @@ module top(
     input Rx_write_en
 );
 
-    reg Tx_write_en;
-    reg Tx_full;
-    reg [35:0] Tx_data_in;
+    wire Tx_write_en;
+    wire Tx_full;
+    wire [35:0] Tx_data_in;
 
-    reg [35:0] Rx_data_out;
-    reg Rx_read_en;
-    reg Rx_empty;
+    wire [31:0] Rx_data_out;
+    wire Rx_read_en;
+    wire Rx_empty;
 
     axi4lite_slave  slave (
         .aclk(aclk),
@@ -63,7 +63,7 @@ module top(
         .data_in(data_in),
         .wstrb(wstrb),
         .wvalid(wvalid),
-        .wready,
+        .wready(wready),
 
         // write response channel lines
         .bresp(bresp),
@@ -107,7 +107,7 @@ module top(
         .empty(Tx_empty)
     );
 
-    Rx_async_fifo #(36,8)read_fifo (
+    Rx_async_fifo #(32,8)read_fifo (
         .clk_wr(sclk),
         .clk_rd(aclk),
 

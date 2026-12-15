@@ -81,17 +81,17 @@ module Rx_async_fifo #(parameter data_width = 8, depth = 8, ptr_width = $clog2(d
     assign empty = empty_con;
 endmodule
 
-module FF_sync #(parameter WIDTH = 4) (
+module FF_sync #(parameter WIDTH = 3) (
     input dest_clk,
     input rst_n,
 
-    input [WIDTH-1:0] ptr,
-    output [WIDTH-1:0] sync_ptr
+    input [WIDTH:0] ptr,
+    output [WIDTH:0] sync_ptr
 
 );
 
-(* ASYNC_REG = "TRUE", DONT_TOUCH = "TRUE" *) reg [WIDTH-1:0] sync_ff1;
-(* ASYNC_REG = "TRUE", DONT_TOUCH = "TRUE" *) reg [WIDTH-1:0] sync_ff2;
+(* ASYNC_REG = "TRUE", DONT_TOUCH = "TRUE" *) reg [WIDTH:0] sync_ff1;
+(* ASYNC_REG = "TRUE", DONT_TOUCH = "TRUE" *) reg [WIDTH:0] sync_ff2;
 
 always @(posedge dest_clk or negedge rst_n) begin 
     if (!rst_n) begin 

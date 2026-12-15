@@ -23,15 +23,15 @@ module tb;
     reg bready;
 
     // address read channel lines
-    wire [31:0] araddr;
-    wire arvalid;
-    reg arready;
+    reg [31:0] araddr;
+    reg arvalid;
+    wire arready;
 
     // read data channel lines
-    reg [31:0] rdata;
-    reg [1:0] rresp;
-    reg rvalid;
-    wire rready;  
+    wire [31:0] rdata;
+    wire [1:0] rresp;
+    wire rvalid;
+    reg rready;  
 
     //external signals
     wire [35:0] Tx_data_out;
@@ -77,23 +77,80 @@ module tb;
     .Rx_full(Rx_full)
     );
 
-    task connect();
-        Tx_read_en = 1'b1;
-        if(Tx_read_en && Tx_empty) begin
-            Tx_read_en = 1'b0;
-            Rx_write_en = 1'b1;
-            Rx_data_in = Tx_data_out[31:0];
-        end else 
-        Rx_write_en = 1'b0;
+    task write(reg [31:0] addr);
+        begin
+            awaddr <= addr;
+            data_in <= $random;
+            wstrb <= $random;
+            repeat(2) @(posedge aclk);
+            wvalid <= 1'b1; 
+            repeat(3) @(posedge aclk) awvalid <= 1'b1; 
+            if (awready && wready) begin
+                wvalid <= 1'b0;
+                awvalid <= 1'b0;
+            end
+        end
     endtask 
 
-    task read();
-        
+    task write_check();
+        begin
+           if (!Tx_empty) begin Tx_read_en <= 1'b1;
+           $display("Tx_read is enabled %0d",Tx_read_en);
+           end
+           else begin Tx_read_en <= 1'b0;
+           $display("Tx_read is enabled %0d",Tx_read_en);
+           end
+           $monitor("data popped Tx_data_out = %0b",Tx_data_out);
+           $display("data popped Tx_data_out = %0b",Tx_data_out);
+        end
     endtask 
+
+    task response();
+        begin
+            if(bvalid) begin
+                bready <= 1'b1;
+                $display("response of write = %0b", bresp); 
+            end
+        end
+    endtask
+
+    task read_en();
+        begin 
+            if(!Rx_full) begin
+                Rx_write_en <= 1'b1;
+                Rx_data_in <= $random;
+                $display("Rx_ is write enabled %0d",Rx_write_en_read_en);
+            end
+            else Rx_write_en <= 1'b0;
+        end
+    endtask 
+
+    task read_check(reg [31:0] addr);
+        begin 
+            araddr <= addr;
+            arvalid <= 1'b1;
+            if(arready) arvalid <= 1'b0;
+            @(posedge aclk);
+            $display("data form Rx fifo %0b || response %0b", rdata, rresp);
+            if (rvalid) rready <= 1'b1;
+            else rready <= 1'b0;
+            if(rvalid && rready) rready <= 1'b0;
+        end
+    endtask
     
     initial begin 
     	aclk = 0;
-        sclk = 0;   
+        sclk = 0;  
+        awaddr = 32'h0000_0000;
+        awvalid = 0;
+        data_in = 32'h0000_0000;
+        wstrb = 4'b0;
+        wvalid = 1'b0;
+        bready = 1'b0;
+        rready = 1'b0;
+        Rx_write_en  = 1'b0;
+        Tx_read_en = 1'b0;
+        Rx_data_in = 32'h0;
     end 
 
     always #5 aclk = ~aclk;
@@ -103,20 +160,27 @@ module tb;
 	    aresetn <= 0;
         sresetn <= 0;
 	    repeat(4) @(posedge aclk);
-	    aresetn <= 1;
-        awaddr  <=  32'h0000_0008;
+	    aresetn <= 1'b1;
+	    repeat(4) @(posedge aclk);
+        sresetn <= 1'b1;
+	    repeat(4) @(posedge aclk);
+        write(32'h0000_0008);
         repeat (2) @(posedge aclk);
-        awvalid <= 1;
-         
-
-        $display("awready = %0d, wready = %0d",awready,wready);
-        repeat (5) @(posedge aclk);
-        data_in <= $urandom;
-        repeat (2) @(posedge aclk);
-        wvalid <= 1;
-        $display("awready = %0d, wready = %0d, fifo_data = %0h",awready,wready,fifo.pop_front());
-        repeat (2) @(posedge aclk);
-        
+        write_check();
+        $display("awready = %0d, wready = %0d || Tx_data_out",awready,wready,Tx_data_out);
+        repeat (3) @(posedge aclk);
+        response();
+        write(32'h0000_0008);
+        repeat (3) @(posedge aclk);
+        read_en();
+        write_check();
+        repeat (3) @(posedge aclk);
+        read_check(32'h0000_0000); 
+        repeat (10) @(posedge aclk);
+        read_en();
+        repeat (4) @(posedge aclk);
+        read_check(32'h0000_0000); 
+        repeat (10) @(posedge aclk);
         $finish;
     end 
 endmodule

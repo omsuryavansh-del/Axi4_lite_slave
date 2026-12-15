@@ -1,8 +1,8 @@
-module axi4lite (
+module axi4lite_slave (
     // global signals
     input aclk,
     input aresetn,    
-    /*
+    
     // address write channel lines
     input [31:0] awaddr,
     input awvalid,
@@ -17,7 +17,7 @@ module axi4lite (
     // write response channel lines
     output reg [1:0] bresp,
     output reg bvalid,
-    input bready,*/
+    input bready,
 
     // address read channel lines
     input [31:0] araddr,
@@ -31,10 +31,10 @@ module axi4lite (
     input rready,
 
     //async fifo lines
-    //input full,
+    input full,
     input empty,
-   // output reg [35:0] Tx_data,
-   // output reg write_en,
+    output reg [35:0] Tx_data,
+    output reg write_en,
     output reg read_en,
     input [31:0] Rx_data
 );
@@ -60,7 +60,7 @@ module axi4lite (
                CAPTURE_R = 2'b01,
                READ = 2'b10,
                DONE = 2'b11;
-/*
+
 // write block
     always @(posedge aclk or negedge aresetn) begin
         if (!aresetn) begin
@@ -145,13 +145,13 @@ module axi4lite (
             endcase
         end
     end
-*/
+
 
 
 //read block
     always @(posedge aclk or negedge aresetn) begin 
         if(!aresetn) begin
-            state_r <= IDLE;
+            state_r <= IDLE_R;
         end else begin
             state_r <= next_state_r;
         end
@@ -159,13 +159,14 @@ module axi4lite (
 
     always @(posedge aclk or negedge aresetn) begin
         if(!aresetn) begin
-            state_r <= IDLE;
+            state_r <= IDLE_R;
         end else begin
             case(state_r) 
                 IDLE_R: begin
                     arready <= 1'b0;
                     read_en <= 1'b0;
                     rvalid <= 1'b0;
+                    read_success <= 1'b0;
                 end
 
                 CAPTURE_R: begin     
@@ -222,7 +223,7 @@ module axi4lite (
             IDLE_R: next_state_r = arvalid? CAPTURE_R:IDLE_R;
             CAPTURE_R: next_state_r = arready? READ:CAPTURE_R;
             READ: next_state_r = read_success? DONE:READ; 
-            DONE: next_state_r = rready? IDLE:DONE;
+            DONE: next_state_r = rready? IDLE_R:DONE;
         endcase
     end
 endmodule

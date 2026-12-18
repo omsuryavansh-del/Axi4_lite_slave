@@ -89,11 +89,13 @@ module tb;
                 wvalid <= 1'b0;
                 awvalid <= 1'b0;
             end
+            $display("Tx_empty signal %0d",Tx_empty);
         end
     endtask 
-
+    
     task write_check();
-        begin
+           @(posedge sclk) begin
+           $display("Tx_empty signal %0d",Tx_empty);
            if (!Tx_empty) begin Tx_read_en <= 1'b1;
            $display("Tx_read is enabled %0d",Tx_read_en);
            end
@@ -119,7 +121,7 @@ module tb;
             if(!Rx_full) begin
                 Rx_write_en <= 1'b1;
                 Rx_data_in <= $random;
-                $display("Rx_ is write enabled %0d",Rx_write_en_read_en);
+                $display("Rx_ is write enabled %0d",Rx_write_en);
             end
             else Rx_write_en <= 1'b0;
         end

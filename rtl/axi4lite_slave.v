@@ -73,14 +73,15 @@ module axi4lite_slave (
 
     always @(posedge aclk or negedge aresetn) begin
         if (!aresetn) begin 
-            state <= IDLE;
+            next_state <= IDLE;
         end else begin
             case(state)
                 IDLE: begin
                     awready <= 0;
                     wready <= 0;
                     bvalid <= 0;
-                    write_en <= 0;
+                    write_en <= 1'b0;
+                    write_success <= 1'b0;
                 end
 
                 CAPTURE: begin
@@ -138,8 +139,8 @@ module axi4lite_slave (
         end
         else begin
             case(state)
-                IDLE: next_state = (awvalid & wvalid) ? CAPTURE:IDLE;
-                CAPTURE: next_state = (awready & wready)? WRITE: CAPTURE;
+                IDLE: next_state = (awvalid & wvalid) ? CAPTURE: IDLE;
+                CAPTURE: next_state = (awready & wready) ? WRITE: CAPTURE;
                 WRITE: next_state = (write_success) ? RESPONSE: WRITE;
                 RESPONSE: next_state = bready ? IDLE: RESPONSE;
             endcase
@@ -159,7 +160,7 @@ module axi4lite_slave (
 
     always @(posedge aclk or negedge aresetn) begin
         if(!aresetn) begin
-            state_r <= IDLE_R;
+            next_state_r <= IDLE_R;
         end else begin
             case(state_r) 
                 IDLE_R: begin
@@ -184,12 +185,14 @@ module axi4lite_slave (
                             rdata <= control_register;
                             rresp <= 2'b00;
                             read_success <= 1'b1;
-                        end 
+                        end
+
                         2'b01: begin
                             rdata <= status_register;
                             rresp <= 2'b00;
                             read_success <= 1'b1;
                         end
+
                         2'b11:begin
                             if(!empty) begin
                                    read_en <= 1'b1;
@@ -219,12 +222,17 @@ module axi4lite_slave (
     end
 
     always @(*) begin 
-        case(state_r)
-            IDLE_R: next_state_r = arvalid? CAPTURE_R:IDLE_R;
-            CAPTURE_R: next_state_r = arready? READ:CAPTURE_R;
-            READ: next_state_r = read_success? DONE:READ; 
-            DONE: next_state_r = rready? IDLE_R:DONE;
-        endcase
+        if(!aresetn) begin 
+            next_state_r = IDLE;
+        end
+        else begin 
+            case(state_r)
+                IDLE_R: next_state_r = arvalid? CAPTURE_R: IDLE_R;
+                CAPTURE_R: next_state_r = arready? READ: CAPTURE_R;
+                READ: next_state_r = read_success? DONE: READ; 
+                DONE: next_state_r = rready? IDLE_R: DONE;
+            endcase
+        end
     end
 endmodule
 
